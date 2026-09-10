@@ -303,14 +303,14 @@ See the [Static Secrets reference](/credential-proxying/static-secrets) for a fu
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `source` | object | **required** | Where to read the secret value. Contains a `type` field (`env`, `aws_sm`, `aws_ssm`, `1password`, or `1password_connect`) plus type-specific fields. See [sources](#secret-sources) below. |
+| `source` | object | **required** | Where to read the secret value. Contains a `type` field (`env`, `aws_sm`, `aws_ssm`, `vault_kv`, `1password`, or `1password_connect`) plus type-specific fields. See [sources](#secret-sources) below. |
 | `inject` | object | | Inject the secret onto matching requests unconditionally. See [inject mode](#inject-mode). Mutually exclusive with `replace`. |
 | `replace` | object | | Replace a proxy token with the real value. See [replace mode](#replace-mode). Mutually exclusive with `inject`. |
 | `rules` | object[] | `[]` | Restrict this secret to specific destinations. Uses the same format as [`allowlist.rules[]`](#allowlistrules). If empty, the secret applies to all destinations. |
 
 #### Secret Sources
 
-Every source supports an optional `json_key` field. When set, the resolved value is parsed as JSON and the named field is extracted before use. This works with all source types (`env`, `aws_sm`, `aws_ssm`, `1password`, `1password_connect`) and is useful for pulling individual fields out of a single shared JSON secret.
+Every source supports an optional `json_key` field. When set, the resolved value is parsed as JSON and the named field is extracted before use. This works with all source types (`env`, `aws_sm`, `aws_ssm`, `vault_kv`, `1password`, `1password_connect`) and is useful for pulling individual fields out of a single shared JSON secret.
 
 ##### `env`
 
@@ -371,6 +371,31 @@ source:
 ```
 
 iron-proxy uses the standard AWS credential chain (environment variables, instance profile, ECS task role, etc.) to authenticate with AWS.
+
+##### `vault_kv`
+
+Read the secret from a HashiCorp Vault KV secrets engine (v1 or v2). Values are cached and refreshed in the background based on the TTL. This source handles static KV data only; dynamic secrets with renewable leases are not supported.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `type` | string | | Must be `vault_kv`. |
+| `mount` | string | **required** | Mount point of the KV secrets engine (e.g. `secret`). |
+| `path` | string | **required** | Path to the secret within the engine (e.g. `services/openai`). |
+| `kv_version` | integer | `2` | KV engine version. Must be `1` or `2`. |
+| `json_key` | string | | When set, select this top-level string field from the secret map. |
+| `ttl` | duration | `0` (no refresh) | Re-fetch interval. Set to `0` to read the value once at startup. |
+| `failure_ttl` | duration | `1m` | How long a failed fetch is cached before retrying. Independent of `ttl`. |
+
+```yaml
+source:
+  type: vault_kv
+  mount: secret
+  path: services/openai
+  json_key: api_key
+  ttl: 5m
+```
+
+iron-proxy uses the official Vault client, which reads its address, token, namespace, TLS, and proxy settings from the standard `VAULT_*` environment variables (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_NAMESPACE`, `VAULT_CACERT`, etc.). No Vault connection details go in the iron-proxy config file. See [Static Secrets / Vault KV](/credential-proxying/static-secrets#hashicorp-vault-kv-vault_kv) for authentication guidance.
 
 ##### `1password`
 

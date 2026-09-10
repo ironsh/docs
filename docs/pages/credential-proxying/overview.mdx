@@ -29,13 +29,14 @@ Every credential proxying mechanism shares the same scaffolding.
 
 ### Secret Sources
 
-You never put a credential value directly in the YAML config. Each credential field is a "secret source" object: a backend type plus a lookup key. iron-proxy reads the value at startup and caches it in memory. Five backends are supported:
+You never put a credential value directly in the YAML config. Each credential field is a "secret source" object: a backend type plus a lookup key. iron-proxy reads the value at startup and caches it in memory. Six backends are supported:
 
 | Type | Reads from |
 |---|---|
 | `env` | An environment variable on the iron-proxy process. |
 | `aws_sm` | AWS Secrets Manager. |
 | `aws_ssm` | AWS Systems Manager Parameter Store. |
+| `vault_kv` | A HashiCorp Vault KV secrets engine (v1 or v2). |
 | `1password_connect` | A 1Password Connect server you run. Recommended for 1Password. |
 | `1password` | 1Password's hosted SDK. Rate-limited per account. |
 
